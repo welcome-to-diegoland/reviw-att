@@ -1,5 +1,11 @@
 // render-groups.js — tablas de grupos
 
+function tableHeaderAttrCodes(table) {
+  return Array.from(table.querySelectorAll("thead th"))
+    .map(th => (th.getAttribute("data-attribute") || th.textContent || "").trim())
+    .filter(header => header && !["×", "Drag", "Origen", ""].includes(header));
+}
+
 function createGroupHeaderRight({
   groupIdStr, groupItems, skuToObject, isMergedGroup, groupDiv
 }) {
@@ -20,9 +26,7 @@ function createGroupHeaderRight({
     let attributeList = [];
     const table = groupDiv.querySelector('.attribute-table');
     if (table) {
-      attributeList = Array.from(table.querySelectorAll('thead th'))
-        .map(th => th.textContent.trim())
-        .filter(header => header && !["×", "Drag", "Origen", ""].includes(header));
+      attributeList = tableHeaderAttrCodes(table);
     } else if (window.filteredItems && window.filteredItems.length > 0) {
       const item = groupItems[0];
       attributeList = Object.keys(item || {});
@@ -136,9 +140,7 @@ function createGroupHeaderRight({
     let attributeList = [];
     const table = groupDiv.querySelector('.attribute-table');
     if (table) {
-      attributeList = Array.from(table.querySelectorAll('thead th'))
-        .map(th => th.textContent.trim())
-        .filter(header => header && !["×", "Drag", "Origen", ""].includes(header));
+      attributeList = tableHeaderAttrCodes(table);
     } else if (window.filteredItems && window.filteredItems.length > 0) {
       const item = groupItems[0];
       attributeList = Object.keys(item || {});
@@ -276,11 +278,7 @@ bottomDiv.appendChild(pgTag);
 
     const table = groupDiv.querySelector('.attribute-table');
     if (!table) return;
-    const ths = Array.from(table.querySelectorAll('thead th'))
-      .map(th => th.textContent.trim())
-      .filter(header =>
-        header && !["×", "Drag", "Origen", ""].includes(header.toLowerCase())
-      );
+    const ths = tableHeaderAttrCodes(table);
     let withValue = 0;
     ths.forEach(attr => {
       const hasAny = groupItems.some(item => {
@@ -714,7 +712,7 @@ function displayFilteredResults(items) {
   updateAttributeDropdowns(items);
   const filtersHtml = Object.keys(activeFilters).map(attr =>
     `<span class="active-filter-tag" data-attribute="${attr}">
-      ${attr}: ${activeFilters[attr]}
+      ${attrLabel(attr)}: ${activeFilters[attr]}
       <button class="remove-filter-btn" data-attribute="${attr}">×</button>
     </span>`
   ).join("");
@@ -745,13 +743,15 @@ function createFilteredItemsTable(container, groupItems, skuToObject, highlightA
   
   // Columna del atributo filtrado
   const attributeHeader = document.createElement("th");
-  attributeHeader.textContent = highlightAttribute;
+  attributeHeader.textContent = attrLabel(highlightAttribute);
+  attributeHeader.setAttribute("data-attribute", highlightAttribute);
   headerRow.appendChild(attributeHeader);
   
   // Columnas forzadas
   forcedColumns.forEach(col => {
     const th = document.createElement("th");
-    th.textContent = col;
+    th.textContent = attrLabel(col);
+    th.setAttribute("data-attribute", col);
     headerRow.appendChild(th);
   });
   
@@ -1325,7 +1325,7 @@ function renderGroupBlock({ groupIdStr, groupItems, skuToObject, highlightAttrib
     titleContainer.appendChild(title);
     const hint = document.createElement("div");
     hint.className = "view-group-hint";
-    hint.textContent = `Agrupado por ${viewMeta.attr}`;
+    hint.textContent = `Agrupado por ${String(viewMeta.attr).split(",").map(a => attrLabel(a.trim())).join(", ")}`;
     titleContainer.appendChild(hint);
   } else if (isMergedGroup) {
     const input = document.createElement("input");
@@ -1529,7 +1529,7 @@ function openColumnBulkHeaderInput(th) {
   const input = document.createElement("input");
   input.type = "text";
   input.className = "form-control form-control-sm column-bulk-input";
-  input.placeholder = colName;
+  input.placeholder = attrLabel(colName);
   input.title = "Este valor se aplica a toda la columna";
   input.addEventListener("click", e => e.stopPropagation());
   input.addEventListener("mousedown", e => e.stopPropagation());
@@ -1544,7 +1544,7 @@ function restoreColumnBulkHeaders(table) {
   Array.from(table.tHead.querySelectorAll("th[data-attribute]")).forEach(th => {
     const name = th.getAttribute("data-attribute");
     if (th.querySelector("input.column-bulk-input") && name) {
-      th.textContent = name;
+      th.textContent = attrLabel(name);
     }
   });
 }
@@ -1771,7 +1771,7 @@ function createItemsTable(container, groupItems, skuToObject, highlightAttribute
     const isHighlighted = attr.attribute === highlightAttribute;
     const highlightClass = typeof groupDestHighlightAttr !== "undefined" &&
       groupDestHighlightAttr[groupId] === attr.attribute ? 'destination-filled-th' : '';
-    theadRowCells += `<th class="${isAllEmpty ? 'empty-header' : ''} ${isHighlighted ? 'highlight-column' : ''} ${highlightClass}" data-attribute="${attr.attribute}">${attr.attribute}</th>`;
+    theadRowCells += `<th class="${isAllEmpty ? 'empty-header' : ''} ${isHighlighted ? 'highlight-column' : ''} ${highlightClass}" data-attribute="${escapeHtml(attr.attribute)}">${escapeHtml(attrLabel(attr.attribute))}</th>`;
   });
   if (typeof forcedColumns !== "undefined") {
     const existingAttrNames = new Set(filteredAttributes.map(a => a.attribute));
@@ -1781,7 +1781,7 @@ function createItemsTable(container, groupItems, skuToObject, highlightAttribute
       if (forced === "sku") width = "width:95px;min-width:95px;max-width:95px;";
       if (forced === "item_code") width = "width:95px;min-width:95px;max-width:95px;";
       if (forced === "precio") width = "width:58px;min-width:58px;max-width:58px;";
-      theadRowCells += `<th style="${width}" data-attribute="${forced}">${forced}</th>`;
+      theadRowCells += `<th style="${width}" data-attribute="${escapeHtml(forced)}">${escapeHtml(attrLabel(forced))}</th>`;
     });
   }
   theadRowCells += `<th style="width:70px;min-width:70px;max-width:70px;" data-attribute="Origen">Origen</th>`;

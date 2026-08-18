@@ -483,7 +483,7 @@ if (statsSortAlphaBtn) {
     if (!isCurrentlyAlpha) {
       // Guarda el orden original solo la primera vez
       if (!window.statsOriginalOrder) window.statsOriginalOrder = [...stats];
-      const sortedStats = [...stats].sort((a, b) => a.attribute.localeCompare(b.attribute));
+      const sortedStats = [...stats].sort((a, b) => attrLabel(a.attribute).localeCompare(attrLabel(b.attribute), "es", { sensitivity: "base" }));
       newColumn = createStatsColumn(sortedStats, true);
       newColumn.setAttribute('data-alpha', 'true');
     } else {
@@ -744,7 +744,7 @@ function openAddAttributesModal() {
       <div class="dual-list-col">
         <div class="dual-list-label">Disponibles</div>
         <ul id="addAttr-available" class="dual-list-box" tabindex="0">
-          ${available.map(attr => `<li tabindex="0">${attr}</li>`).join('')}
+          ${available.map(attr => attrListItem(attr)).join('')}
         </ul>
       </div>
       <div class="dual-list-controls">
@@ -848,8 +848,8 @@ function createAttributeDropdown(attribute, valuesMap, currentFilteredItems = nu
   return `
     <select class="form-control form-control-sm attribute-dropdown" 
             data-attribute="${attribute}"
-            title="Filtrar por ${attribute}">
-      <option value="">${attribute} (${sortedValues.length})</option>
+            title="Filtrar por ${escapeHtml(attrLabel(attribute))}">
+      <option value="">${escapeHtml(attrLabel(attribute))} (${sortedValues.length})</option>
       ${options}
     </select>
   `;

@@ -156,7 +156,7 @@ const statsAttrs = Array.from(document.querySelectorAll('.attribute-stats-table 
       <label>Atributo:</label>
       <select id="separateGroupAttrSelect" class="form-control form-control-sm">
         <option value="">Selecciona atributo</option>
-        ${statsAttrs.map(attr => `<option value="${attr}">${attr}</option>`).join('')}
+        ${statsAttrs.map(attr => `<option value="${escapeHtml(attr)}">${escapeHtml(attrLabel(attr))}</option>`).join('')}
       </select>
     </div>
     <div style="margin-top:10px;">
@@ -330,9 +330,10 @@ function openAddStatsAttributeModal() {
   });
   // Si es la primera vez o tras cerrar: reconstruye el estado
   if (!addStatsModalState.available.length && !addStatsModalState.selected.length) {
-    addStatsModalState.available = Array.from(allAttrs).filter(attr => !blacklist.has(attr));
+    addStatsModalState.available = sortAttrsAlpha(Array.from(allAttrs).filter(attr => !blacklist.has(attr)));
     addStatsModalState.selected = [];
   }
+  addStatsModalState.available = sortAttrsAlpha(addStatsModalState.available.slice());
 
   // Render dual-list
   const listDiv = document.getElementById('addStatsAttrList');
@@ -341,7 +342,7 @@ function openAddStatsAttributeModal() {
       <div class="dual-list-col">
         <div class="dual-list-label">Disponibles</div>
         <ul id="addStats-available" class="dual-list-box" tabindex="0">
-          ${addStatsModalState.available.map(attr => `<li tabindex="0">${attr}</li>`).join('')}
+          ${addStatsModalState.available.map(attr => attrListItem(attr)).join('')}
         </ul>
       </div>
       <div class="dual-list-controls">
@@ -351,7 +352,7 @@ function openAddStatsAttributeModal() {
       <div class="dual-list-col">
         <div class="dual-list-label">Seleccionados</div>
         <ul id="addStats-selected" class="dual-list-box dual-list-selected" tabindex="0">
-          ${addStatsModalState.selected.map(attr => `<li tabindex="0">${attr}</li>`).join('')}
+          ${addStatsModalState.selected.map(attr => attrListItem(attr)).join('')}
         </ul>
       </div>
     </div>
@@ -381,14 +382,14 @@ function openAddStatsAttributeModal() {
   // Pasar a la derecha (flecha o doble click)
   document.getElementById('addStats-add').onclick = () => {
     if (!selectedAvailable) return;
-    const attr = selectedAvailable.textContent;
+    const attr = attrFromLi(selectedAvailable);
     addStatsModalState.available = addStatsModalState.available.filter(a => a !== attr);
     addStatsModalState.selected.push(attr);
     openAddStatsAttributeModal(); // rerender visual
   };
   availUl.ondblclick = e => {
     if (e.target.tagName === "LI") {
-      const attr = e.target.textContent;
+      const attr = attrFromLi(e.target);
       addStatsModalState.available = addStatsModalState.available.filter(a => a !== attr);
       addStatsModalState.selected.push(attr);
       openAddStatsAttributeModal();
@@ -398,14 +399,14 @@ function openAddStatsAttributeModal() {
   // Quitar de la derecha (flecha o doble click)
   document.getElementById('addStats-remove').onclick = () => {
     if (!selectedSelected) return;
-    const attr = selectedSelected.textContent;
+    const attr = attrFromLi(selectedSelected);
     addStatsModalState.selected = addStatsModalState.selected.filter(a => a !== attr);
     addStatsModalState.available.push(attr);
     openAddStatsAttributeModal();
   };
   selUl.ondblclick = e => {
     if (e.target.tagName === "LI") {
-      const attr = e.target.textContent;
+      const attr = attrFromLi(e.target);
       addStatsModalState.selected = addStatsModalState.selected.filter(a => a !== attr);
       addStatsModalState.available.push(attr);
       openAddStatsAttributeModal();
@@ -685,13 +686,9 @@ function openGroupSortModal(groupId, groupItems, skuToObject, attributeList) {
   // Render helpers
   function renderLists() {
     const availUl = listDiv.querySelector('#attr-available');
-    availUl.innerHTML = available.map(attr =>
-      `<li tabindex="0">${attr}</li>`
-    ).join('');
     const selUl = listDiv.querySelector('#attr-selected');
-    selUl.innerHTML = selected.map(attr =>
-      `<li draggable="true" tabindex="0">${attr}</li>`
-    ).join('');
+    availUl.innerHTML = available.map(attr => attrListItem(attr)).join('');
+    selUl.innerHTML = selected.map(attr => attrListItem(attr, { draggable: true })).join('');
   }
   renderLists();
 
@@ -1137,7 +1134,7 @@ function openColumnOrderModal(kind) {
 }
 
 function sortAttrsAlpha(list) {
-  return (list || []).sort((a, b) => String(a).localeCompare(String(b), "es", { sensitivity: "base" }));
+  return (list || []).sort((a, b) => attrLabel(a).localeCompare(attrLabel(b), "es", { sensitivity: "base" }));
 }
 
 function getAvailableViewAttributes() {
@@ -1257,8 +1254,8 @@ function mountAttrDualList(listDiv, attributeList, initialSelected, options) {
   ensureDualListCss();
 
   function renderLists() {
-    listDiv.querySelector(`#${availId}`).innerHTML = available.map(attr => `<li tabindex="0">${attr}</li>`).join('');
-    listDiv.querySelector(`#${selId}`).innerHTML = selected.map(attr => `<li draggable="true" tabindex="0">${attr}</li>`).join('');
+    listDiv.querySelector(`#${availId}`).innerHTML = available.map(attr => attrListItem(attr)).join('');
+    listDiv.querySelector(`#${selId}`).innerHTML = selected.map(attr => attrListItem(attr, { draggable: true })).join('');
   }
   renderLists();
 
@@ -1424,7 +1421,7 @@ function openViewGroupModal(attributeList) {
     closeViewGroupModal();
     refreshView();
     if (selected.length) {
-      showTemporaryMessage(`${created} grupos unidos por ${selected.join(", ")}`);
+      showTemporaryMessage(`${created} grupos unidos por ${selected.map(attrLabel).join(", ")}`);
     } else {
       showTemporaryMessage("Se quitó el agrupado masivo");
     }
@@ -1598,12 +1595,12 @@ function openMoveInfoModal(groupId, groupItems, attributeList) {
   attributeList.forEach(attr => {
     const opt1 = document.createElement('option');
     opt1.value = attr;
-    opt1.textContent = attr;
+    opt1.textContent = attrLabel(attr);
     sourceSel.appendChild(opt1);
 
     const opt2 = document.createElement('option');
     opt2.value = attr;
-    opt2.textContent = attr;
+    opt2.textContent = attrLabel(attr);
     targetSel.appendChild(opt2);
   });
   // El warning oculto al principio

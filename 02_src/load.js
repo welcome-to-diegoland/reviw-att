@@ -28,6 +28,12 @@ function handleCombinedExcel(event) {
       const catSheet = workbook.Sheets["category-data"];
       const valueOrderSheet = workbook.Sheets["value order"];
       const rankingSheet = workbook.Sheets["product_ranking"];
+      const atributosSheet = findWorkbookSheet(workbook, ["atributos", "Atributos", "ATRIBUTOS"]);
+      if (atributosSheet) {
+        loadAttributeNamesFromRows(XLSX.utils.sheet_to_json(atributosSheet, { defval: "" }));
+      } else {
+        attributeNameByCode = {};
+      }
 
       if (!dataSheet || !catSheet) {
         alert("El archivo no contiene las hojas necesarias.");

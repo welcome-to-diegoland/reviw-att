@@ -193,3 +193,69 @@ script.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.14.0/Sortable.min.js';
 document.head.appendChild(script);
 
 window.originalGroupOrderMap = new Map();
+
+let attributeNameByCode = {};
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function normalizeAttrKey(value) {
+  return String(value || "").toLowerCase().replace(/[_\s]+/g, " ").trim();
+}
+
+function rowValueByNames(row, names) {
+  const wanted = names.map(normalizeAttrKey);
+  for (const [key, value] of Object.entries(row || {})) {
+    if (wanted.includes(normalizeAttrKey(key)) && value != null && String(value).trim() !== "") {
+      return value;
+    }
+  }
+  return "";
+}
+
+function attrLabel(code) {
+  if (code == null || code === "") return "";
+  const key = String(code);
+  return attributeNameByCode[key] || attributeNameByCode[key.toLowerCase()] || key;
+}
+
+function attrListItem(attr, options) {
+  const drag = options && options.draggable ? ' draggable="true"' : "";
+  return `<li tabindex="0" data-attr="${escapeHtml(attr)}"${drag}>${escapeHtml(attrLabel(attr))}</li>`;
+}
+
+function attrFromLi(li) {
+  if (!li) return "";
+  return li.getAttribute("data-attr") || li.textContent || "";
+}
+
+function loadAttributeNamesFromRows(rows) {
+  attributeNameByCode = {};
+  (rows || []).forEach(row => {
+    const code = String(rowValueByNames(row, [
+      "WA attribute_code", "WA attribute code", "attribute_code", "attribute code", "code"
+    ])).trim();
+    if (!code) return;
+    const name = String(rowValueByNames(row, ["Name", "Nombre", "label"])).trim() || code;
+    attributeNameByCode[code] = name;
+    attributeNameByCode[code.toLowerCase()] = name;
+  });
+}
+
+function findWorkbookSheet(workbook, names) {
+  if (!workbook) return null;
+  const byLower = {};
+  (workbook.SheetNames || []).forEach(n => {
+    byLower[String(n).toLowerCase().trim()] = workbook.Sheets[n];
+  });
+  for (const name of names) {
+    const hit = byLower[String(name).toLowerCase().trim()];
+    if (hit) return hit;
+  }
+  return null;
+}
