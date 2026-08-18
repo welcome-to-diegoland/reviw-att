@@ -25,13 +25,32 @@ html, body {
   color: white;
   z-index: 1000;
   box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-  background: linear-gradient(to right, #2c3e50 50%, #3498db 50%);
+  background: linear-gradient(90deg, #162546 20%, #1D1B28 80%);
 }
 
 .header-content {
   width: 100%;
   height: 100%;
   display: flex;
+  align-items: center;
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 100%;
+  padding: 0 12px 0 20px;
+}
+
+.main-header .header-logo .logo-img {
+  height: 32px;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  object-fit: contain;
+  display: block;
 }
 
 .header-column {
@@ -44,14 +63,15 @@ html, body {
 
 .left-column {
   width: 10%;
-  background-color: #2c3e50;
+  background-color: transparent;
   justify-content: flex-start;
 }
 
 .right-column {
-  width: 90%;
+  flex: 1;
+  width: auto;
   display: flex;
-  background-color: #3498db;
+  background-color: transparent;
   justify-content: flex-end;
   align-items: center;
   padding: 0 20px;
@@ -535,7 +555,7 @@ html, body {
 
 @media (max-width: 768px) {
   .main-header {
-    background: #2c3e50;
+    background: linear-gradient(90deg, #162546 20%, #1D1B28 80%);
     padding: 0;
   }
   
@@ -1313,7 +1333,6 @@ tr[data-original-igid]:nth-child(even) {
 }
 
 .view-mode-dropdown {
-  margin-left: auto;
   min-width: 110px;
 }
 
@@ -1333,6 +1352,12 @@ tr[data-original-igid]:nth-child(even) {
 
 .group-info {
   flex: 1;
+}
+
+.view-group-hint {
+  font-size: 0.8em;
+  color: #667;
+  margin-top: 2px;
 }
 
 .group-title {
@@ -1541,6 +1566,29 @@ tr.selected td {
   font-size: 12px;
   text-align: center;
   padding: 2px 4px;
+}
+
+.attribute-stats-table .order-num-cell {
+  text-align: center;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+}
+
+.attribute-stats-table .order-num-cell:hover {
+  background-color: #f0f0f0;
+}
+
+.attribute-stats-table .order-num-display {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.attribute-stats-table .order-num-cell input[type="hidden"] {
+  display: none;
 }
 
 .attribute-stats-table th:first-child,
@@ -2062,6 +2110,21 @@ html, body {
   background: #fff;
   z-index: 10;
   box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+}
+
+.attribute-table.editing-columns thead th.bulk-editable-th {
+  cursor: pointer;
+}
+
+.attribute-table.editing-columns thead th.bulk-editable-th:hover {
+  background-color: #e8eef8;
+}
+
+.column-bulk-input {
+  width: 100%;
+  min-width: 60px;
+  font-size: 12px;
+  font-weight: normal;
 }
 
 
